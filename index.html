@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Camera Preview</title>
+  <style>
+    body { font-family: Arial, sans-serif; display:flex; flex-direction:column; align-items:center; padding:20px; }
+    video { width: 100%; max-width: 420px; border: 1px solid #ccc; border-radius:8px; }
+    button { margin:10px; padding:10px 16px; font-size:16px; }
+    #controls { display:flex; gap:10px; }
+    canvas { display:none; }
+  </style>
+</head>
+<body>
+  <h2>Camera Preview (requires your permission)</h2>
+  <video id="video" autoplay playsinline></video>
+  <div id="controls">
+    <button id="startBtn">Start Camera</button>
+    <button id="stopBtn" disabled>Stop Camera</button>
+    <button id="snapBtn" disabled>Take Photo</button>
+  </div>
+  <a id="downloadLink" style="display:none" download="photo.png">Download Photo</a>
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const video = document.getElementById('video');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const snapBtn = document.getElementById('snapBtn');
+    const canvas = document.getElementById('canvas');
+    const downloadLink = document.getElementById('downloadLink');
+
+    let stream = null;
+
+    async function startCamera() {
+      try {
+        // Ask for camera (and microphone if you want audio: { video:true, audio:true })
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        snapBtn.disabled = false;
+      } catch (err) {
+        alert('Camera access denied or not available: ' + err.message);
+      }
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        video.srcObject = null;
+        stream = null;
+      }
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      snapBtn.disabled = true;
+    }
+
+    function takePhoto() {
+      if (!stream) return;
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, w, h);
+      canvas.toBlob(blob => {
+        const url = URL.createObjectURL(blob);
+        downloadLink.href = url;
+        downloadLink.style.display = 'inline-block';
+        downloadLink.textContent = 'Download Photo';
+      }, 'image/png');
+    }
+
+    startBtn.addEventListener('click', startCamera);
+    stopBtn.addEventListener('click', stopCamera);
+    snapBtn.addEventListener('click', takePhoto);
+
+    // Stop camera when user leaves page
+    window.addEventListener('beforeunload', stopCamera);
+  </script>
+</body>
+</html>
